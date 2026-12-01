@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Trash2,
   X,
+  Sparkles,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -34,6 +35,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { InfoCard } from "@/components/ui/info-card"
+
+import { VendorContractAIUpload } from "@/components/vendor-contract-ai-upload"
+import { VendorContractAIReview } from "@/components/vendor-contract-ai-review"
 
 type VendorContract = {
   id: string
@@ -115,6 +119,12 @@ export function VendorContracts({
   const [form, setForm] =
     useState<ContractForm>(EMPTY_FORM)
 
+  const [reviewExtractionId, setReviewExtractionId] =
+    useState<string | null>(null)
+
+  const [showAIUpload, setShowAIUpload] =
+    useState(false)
+    
   const fetchContracts = async () => {
     try {
       setError(null)
@@ -782,321 +792,364 @@ export function VendorContracts({
 
   return (
     <>
-      <InfoCard
-        title="Contracts"
-        icon={FileText}
-        action={
-          !addingContract &&
-          !editingContractId ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={startAdd}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Add Contract
-            </Button>
-          ) : null
-        }
-      >
-        <div className="space-y-4">
-          {error && (
-            <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-              {error}
-            </div>
-          )}
+    {reviewExtractionId ? (
+      
+    <VendorContractAIReview
+      vendorId={vendorId}
+      extractionId={reviewExtractionId}
+      onBack={() => {
+        setReviewExtractionId(null)
+        void fetchContracts()
+      }}
+      onApproved={async () => {
+        await fetchContracts()
+      }}
+    />
 
-          {addingContract &&
-            renderForm()}
+    ) : showAIUpload ? (
+      <VendorContractAIUpload
+        vendorId={vendorId}
+        onCancel={() => {
+          setShowAIUpload(false)
+          void fetchContracts()
+        }}
+        onReview={(extractionId) => {
+          setShowAIUpload(false)
+          setReviewExtractionId(extractionId)
+        }}
+      />
+    ) : (
+      <>
+        <InfoCard
+          title="Contracts"
+          icon={FileText}
+          action={
+            !addingContract && !editingContractId ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setShowAIUpload(true)
+                  }}
+                >
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  Upload with AI
+                </Button>
 
-          {isLoading ? (
-            <p className="text-sm text-muted-foreground">
-              Loading contracts...
-            </p>
-          ) : contracts.length === 0 &&
-            !addingContract ? (
-            <div className="rounded-lg border border-dashed p-6 text-center">
-              <FileText className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={startAdd}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Contract
+                </Button>
+              </div>
+            ) : null
+          }
 
-              <p className="font-medium">
-                No contracts yet
+        >
+          <div className="space-y-4">
+            {error && (
+              <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                {error}
+              </div>
+            )}
+
+            {addingContract &&
+              renderForm()}
+
+            {isLoading ? (
+              <p className="text-sm text-muted-foreground">
+                Loading contracts...
               </p>
+            ) : contracts.length === 0 &&
+              !addingContract ? (
+              <div className="rounded-lg border border-dashed p-6 text-center">
+                <FileText className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
 
-              <p className="mt-1 text-sm text-muted-foreground">
-                Add this vendor&apos;s contract to track value,
-                renewal dates, and contract terms.
-              </p>
+                <p className="font-medium">
+                  No contracts yet
+                </p>
 
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-4"
-                onClick={startAdd}
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Add Contract
-              </Button>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {contracts.map(
-                (contract) => (
-                  <div
-                    key={contract.id}
-                  >
-                    {editingContractId ===
-                    contract.id ? (
-                      renderForm()
-                    ) : (
-                      <div className="rounded-lg border p-4">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="font-semibold">
-                                {contract.name}
-                              </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Add this vendor&apos;s contract to track value,
+                  renewal dates, and contract terms.
+                </p>
 
-                              <span
-                                className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${getStatusClasses(
-                                  contract.status
-                                )}`}
-                              >
-                                {formatStatus(
-                                  contract.status
-                                )}
-                              </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-4"
+                  onClick={startAdd}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Contract
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {contracts.map(
+                  (contract) => (
+                    <div
+                      key={contract.id}
+                    >
+                      {editingContractId ===
+                      contract.id ? (
+                        renderForm()
+                      ) : (
+                        <div className="rounded-lg border p-4">
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="font-semibold">
+                                  {contract.name}
+                                </p>
 
-                              {contract.auto_renews && (
-                                <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                                  <RefreshCw className="mr-1 h-3 w-3" />
-                                  Auto-Renew
+                                <span
+                                  className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${getStatusClasses(
+                                    contract.status
+                                  )}`}
+                                >
+                                  {formatStatus(
+                                    contract.status
+                                  )}
                                 </span>
+
+                                {contract.auto_renews && (
+                                  <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                                    <RefreshCw className="mr-1 h-3 w-3" />
+                                    Auto-Renew
+                                  </span>
+                                )}
+                              </div>
+
+                              {contract.contract_type && (
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                  {
+                                    contract.contract_type
+                                  }
+                                </p>
+                              )}
+
+                              <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+                                <div>
+                                  <p className="text-xs text-muted-foreground">
+                                    Start Date
+                                  </p>
+
+                                  <p className="mt-1 text-sm font-medium">
+                                    {formatDate(
+                                      contract.start_date
+                                    )}
+                                  </p>
+                                </div>
+
+                                <div>
+                                  <p className="text-xs text-muted-foreground">
+                                    End Date
+                                  </p>
+
+                                  <p className="mt-1 text-sm font-medium">
+                                    {formatDate(
+                                      contract.end_date
+                                    )}
+                                  </p>
+                                </div>
+
+                                <div>
+                                  <p className="text-xs text-muted-foreground">
+                                    Renewal
+                                  </p>
+
+                                  <p className="mt-1 flex items-center text-sm font-medium">
+                                    <CalendarDays className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
+
+                                    {formatDate(
+                                      contract.renewal_date
+                                    )}
+                                  </p>
+                                </div>
+
+                                <div>
+                                  <p className="text-xs text-muted-foreground">
+                                    Notice Period
+                                  </p>
+
+                                  <p className="mt-1 text-sm font-medium">
+                                    {contract.notice_period_days !=
+                                    null
+                                      ? `${contract.notice_period_days} days`
+                                      : "—"}
+                                  </p>
+                                </div>
+
+                                <div>
+                                  <p className="text-xs text-muted-foreground">
+                                    Annual Value
+                                  </p>
+
+                                  <p className="mt-1 text-sm font-medium">
+                                    {formatCurrency(
+                                      contract.annual_value
+                                    )}
+                                  </p>
+                                </div>
+
+                                <div>
+                                  <p className="text-xs text-muted-foreground">
+                                    Total Value
+                                  </p>
+
+                                  <p className="mt-1 text-sm font-medium">
+                                    {formatCurrency(
+                                      contract.total_contract_value
+                                    )}
+                                  </p>
+                                </div>
+                              </div>
+
+                              {contract.fee_structure && (
+                                <div className="mt-4">
+                                  <p className="text-xs text-muted-foreground">
+                                    Fee Structure
+                                  </p>
+
+                                  <p className="mt-1 whitespace-pre-wrap text-sm">
+                                    {
+                                      contract.fee_structure
+                                    }
+                                  </p>
+                                </div>
+                              )}
+
+                              {contract.notes && (
+                                <div className="mt-4">
+                                  <p className="text-xs text-muted-foreground">
+                                    Notes
+                                  </p>
+
+                                  <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
+                                    {contract.notes}
+                                  </p>
+                                </div>
                               )}
                             </div>
 
-                            {contract.contract_type && (
-                              <p className="mt-1 text-sm text-muted-foreground">
-                                {
-                                  contract.contract_type
+                            <div className="flex shrink-0 gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() =>
+                                  startEdit(
+                                    contract
+                                  )
                                 }
-                              </p>
-                            )}
+                                title="Edit contract"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
 
-                            <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
-                              <div>
-                                <p className="text-xs text-muted-foreground">
-                                  Start Date
-                                </p>
-
-                                <p className="mt-1 text-sm font-medium">
-                                  {formatDate(
-                                    contract.start_date
-                                  )}
-                                </p>
-                              </div>
-
-                              <div>
-                                <p className="text-xs text-muted-foreground">
-                                  End Date
-                                </p>
-
-                                <p className="mt-1 text-sm font-medium">
-                                  {formatDate(
-                                    contract.end_date
-                                  )}
-                                </p>
-                              </div>
-
-                              <div>
-                                <p className="text-xs text-muted-foreground">
-                                  Renewal
-                                </p>
-
-                                <p className="mt-1 flex items-center text-sm font-medium">
-                                  <CalendarDays className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
-
-                                  {formatDate(
-                                    contract.renewal_date
-                                  )}
-                                </p>
-                              </div>
-
-                              <div>
-                                <p className="text-xs text-muted-foreground">
-                                  Notice Period
-                                </p>
-
-                                <p className="mt-1 text-sm font-medium">
-                                  {contract.notice_period_days !=
-                                  null
-                                    ? `${contract.notice_period_days} days`
-                                    : "—"}
-                                </p>
-                              </div>
-
-                              <div>
-                                <p className="text-xs text-muted-foreground">
-                                  Annual Value
-                                </p>
-
-                                <p className="mt-1 text-sm font-medium">
-                                  {formatCurrency(
-                                    contract.annual_value
-                                  )}
-                                </p>
-                              </div>
-
-                              <div>
-                                <p className="text-xs text-muted-foreground">
-                                  Total Value
-                                </p>
-
-                                <p className="mt-1 text-sm font-medium">
-                                  {formatCurrency(
-                                    contract.total_contract_value
-                                  )}
-                                </p>
-                              </div>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() =>
+                                  setContractToDelete(
+                                    contract
+                                  )
+                                }
+                                disabled={
+                                  deletingContractId ===
+                                  contract.id
+                                }
+                                title="Delete contract"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
                             </div>
-
-                            {contract.fee_structure && (
-                              <div className="mt-4">
-                                <p className="text-xs text-muted-foreground">
-                                  Fee Structure
-                                </p>
-
-                                <p className="mt-1 whitespace-pre-wrap text-sm">
-                                  {
-                                    contract.fee_structure
-                                  }
-                                </p>
-                              </div>
-                            )}
-
-                            {contract.notes && (
-                              <div className="mt-4">
-                                <p className="text-xs text-muted-foreground">
-                                  Notes
-                                </p>
-
-                                <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
-                                  {contract.notes}
-                                </p>
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="flex shrink-0 gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() =>
-                                startEdit(
-                                  contract
-                                )
-                              }
-                              title="Edit contract"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() =>
-                                setContractToDelete(
-                                  contract
-                                )
-                              }
-                              disabled={
-                                deletingContractId ===
-                                contract.id
-                              }
-                              title="Delete contract"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
                           </div>
                         </div>
-                      </div>
-                    )}
-                  </div>
-                )
-              )}
-            </div>
+                      )}
+                    </div>
+                  )
+                )}
+              </div>
+            )}
+          </div>
+        </InfoCard>
+
+        <AlertDialog
+          open={Boolean(
+            contractToDelete
           )}
-        </div>
-      </InfoCard>
+          onOpenChange={(open) => {
+            if (!open) {
+              setContractToDelete(null)
+            }
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                Delete contract?
+              </AlertDialogTitle>
 
-      <AlertDialog
-        open={Boolean(
-          contractToDelete
-        )}
-        onOpenChange={(open) => {
-          if (!open) {
-            setContractToDelete(null)
-          }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Delete contract?
-            </AlertDialogTitle>
+              <AlertDialogDescription>
+                {contractToDelete ? (
+                  <>
+                    This will permanently
+                    delete{" "}
+                    <span className="font-medium text-foreground">
+                      {
+                        contractToDelete.name
+                      }
+                    </span>
+                    . This action cannot be
+                    undone.
+                  </>
+                ) : (
+                  "This contract will be permanently deleted."
+                )}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
 
-            <AlertDialogDescription>
-              {contractToDelete ? (
-                <>
-                  This will permanently
-                  delete{" "}
-                  <span className="font-medium text-foreground">
-                    {
-                      contractToDelete.name
-                    }
-                  </span>
-                  . This action cannot be
-                  undone.
-                </>
-              ) : (
-                "This contract will be permanently deleted."
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>
+                Cancel
+              </AlertDialogCancel>
 
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              Cancel
-            </AlertDialogCancel>
-
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={
-                deletingContractId !==
-                null
-              }
-              onClick={async (
-                event
-              ) => {
-                event.preventDefault()
-
-                if (
-                  !contractToDelete
-                ) {
-                  return
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                disabled={
+                  deletingContractId !==
+                  null
                 }
+                onClick={async (
+                  event
+                ) => {
+                  event.preventDefault()
 
-                await deleteContract(
-                  contractToDelete.id
-                )
-              }}
-            >
-              {deletingContractId
-                ? "Deleting..."
-                : "Delete Contract"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+                  if (
+                    !contractToDelete
+                  ) {
+                    return
+                  }
+
+                  await deleteContract(
+                    contractToDelete.id
+                  )
+                }}
+              >
+                {deletingContractId
+                  ? "Deleting..."
+                  : "Delete Contract"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </>
+    )}
+  </>
   )
 }

@@ -295,7 +295,7 @@ export async function GET() {
             c.end_date
           ) AS renewal_date
 
-        FROM contracts c
+        FROM vendor_contracts c
 
         JOIN vendors v
           ON v.id = c.vendor_id
@@ -347,7 +347,7 @@ export async function GET() {
             DISTINCT c.vendor_id
           )::text AS count
 
-        FROM contracts c
+        FROM vendor_contracts c
 
         WHERE c.organization_id = $1
 

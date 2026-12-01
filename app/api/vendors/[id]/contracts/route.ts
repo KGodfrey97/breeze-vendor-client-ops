@@ -61,7 +61,7 @@ export async function GET(
         updated_by,
         created_at,
         updated_at
-      FROM contracts
+      FROM vendor_contracts
       WHERE vendor_id = $1
         AND organization_id = $2
       ORDER BY
@@ -289,7 +289,7 @@ export async function POST(
 
     const result = await query(
       `
-      INSERT INTO contracts (
+      INSERT INTO vendor_contracts (
         organization_id,
         vendor_id,
         name,

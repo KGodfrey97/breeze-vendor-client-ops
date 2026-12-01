@@ -48,7 +48,7 @@ export async function GET(
             )
           )
 
-          FROM contracts c
+          FROM vendor_contracts c
 
           WHERE c.vendor_id = v.id
             AND c.organization_id =

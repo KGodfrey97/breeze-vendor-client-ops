@@ -53,7 +53,7 @@ function getVendorSelect() {
             )
           )
 
-          FROM contracts c
+          FROM vendor_contracts c
 
           WHERE c.vendor_id = v.id
             AND c.organization_id = v.organization_id

@@ -185,7 +185,7 @@ export async function PATCH(
         id,
         start_date,
         end_date
-      FROM contracts
+      FROM vendor_contracts
       WHERE id = $1
         AND vendor_id = $2
         AND organization_id = $3
@@ -360,7 +360,7 @@ export async function PATCH(
 
     const result = await query(
       `
-      UPDATE contracts
+      UPDATE vendor_contracts
       SET
         ${updates.join(", ")}
       WHERE id = ${contractIdParam}
@@ -419,7 +419,7 @@ export async function DELETE(
 
     const result = await query(
       `
-      DELETE FROM contracts
+      DELETE FROM vendor_contracts
       WHERE id = $1
         AND vendor_id = $2
         AND organization_id = $3
